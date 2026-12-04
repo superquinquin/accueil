@@ -1,59 +1,39 @@
-# Based on: https://github.com/python-poetry/poetry/discussions/1879#discussioncomment-216865
+FROM python:3.13-slim AS builder
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
-###############################################
-# `python-base` sets up all our shared environment variables
-###############################################
-FROM python:3.10-slim as python-base
+# Set apt variables to avoid interactive mode
+ENV  DEBIAN_FRONTEND=noninteractive
+# DL4006 info: Set the SHELL option -o pipefail before RUN with a pipe in it.
+SHELL  ["/bin/bash", "-o", "pipefail", "-c"]
 
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    \
-    PIP_NO_CACHE_DIR=off \
-    PIP_DISABLE_PIP_VERSION_CHECK=on \
-    PIP_DEFAULT_TIMEOUT=100 \
-    \
-    POETRY_VERSION=1.8.3 \
-    POETRY_HOME="/opt/poetry" \
-    POETRY_VIRTUALENVS_IN_PROJECT=true \
-    POETRY_NO_INTERACTION=1 \
-    \
-    PYSETUP_PATH="/opt/pysetup" \
-    VENV_PATH="/opt/pysetup/.venv"
-
-# prepend poetry and venv to path
-ENV PATH="$POETRY_HOME/bin:$VENV_PATH/bin:$PATH"
-
-
-###############################################
-# `builder-base` stage is used to build deps
-# + create our virtual environment
-###############################################
-FROM python-base as builder-base
-RUN apt-get update \
+# Update the list of packages, install minimal packages
+RUN  apt-get update \
     && apt-get install --no-install-recommends -y \
+    apt-utils \
     curl \
-    build-essential
+    ca-certificates \
+    libssl-dev \
+    build-essential \
+    libjpeg62-turbo-dev \
+    zlib1g-dev
+# Clean apt to minimize size of image
+RUN  apt-get clean
+RUN  rm -rf /var/lib/apt/lists/*
 
-# install poetry - respects $POETRY_VERSION & $POETRY_HOME
-RUN curl -sSL https://install.python-poetry.org | python3 -
+WORKDIR /app
 
-# copy project requirement files here to ensure they will be cached.
-WORKDIR $PYSETUP_PATH
-COPY poetry.lock pyproject.toml ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --locked --no-install-project --no-editable
 
-# install runtime deps - uses $POETRY_VIRTUALENVS_IN_PROJECT internally
-RUN poetry install
-RUN poetry run pip install setuptools
+COPY . /app
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-editable
 
-###############################################
-# `runtime` image is for ... runtime
-###############################################
-FROM python-base as orchestration-runtime
-COPY --from=builder-base $POETRY_HOME $POETRY_HOME
-COPY --from=builder-base $PYSETUP_PATH $PYSETUP_PATH
+FROM python:3.13-slim
+COPY --from=builder /app/.venv /app/.venv
 
-WORKDIR $PYSETUP_PATH
-RUN apt-get update
-
-COPY ./asgi.py ./asgi.py
-COPY ./accueil ./accueil
+WORKDIR /app
+COPY asgi.py /app
+COPY accueil /app/accueil
