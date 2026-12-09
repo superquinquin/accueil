@@ -54,4 +54,3 @@ COPY accueil /app/accueil
 WORKDIR /app
 COPY asgi.py /app
 COPY accueil /app/accueil
-ENTRYPOINT ["/app/.venv/bin/sanic", "asgi:app", "--host=0.0.0.0", "--port=8010", "--single-process", "--no-motd"]
