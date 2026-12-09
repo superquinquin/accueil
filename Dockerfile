@@ -40,6 +40,6 @@ WORKDIR /app
 COPY asgi.py /app
 COPY accueil /app/accueil
 
- WORKDIR /app
- COPY asgi.py /app
- COPY accueil /app/accueil
+WORKDIR /app
+COPY asgi.py /app
+COPY accueil /app/accueil
