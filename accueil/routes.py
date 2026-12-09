@@ -18,14 +18,18 @@ logger = logging.getLogger("endpointAccess")
 basebp = Blueprint("Basebp", "/")
 registrationbp = Blueprint("shiftsbp", "/registration")
 
-@basebp.get("/favicon.ico")
-async def favicon(_: Request):
-    return empty()
-
 @basebp.get("/")
 async def shifts(request: Request) -> HTTPResponse:
     shifts = request.app.ctx.current_shifts.values()
     return await render("shifts.html", context= {"shifts": [shift.payload for shift in shifts]})
+
+@basebp.get("/favicon.ico")
+async def favicon(request: Request) -> HTTPResponse:
+    return empty()
+
+@basebp.get("/service-worker.js")
+async def ignore_sw(request: Request) -> HTTPResponse:
+    return empty(status=204)
 
 @basebp.get("/all")
 async def all_shifts(request: Request) -> HTTPResponse:
