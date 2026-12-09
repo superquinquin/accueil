@@ -3,6 +3,14 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 # Set apt variables to avoid interactive mode
 ENV  DEBIAN_FRONTEND=noninteractive
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+ENV UV_NO_PROGRESS=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_PYTHON=3.13
+
 # DL4006 info: Set the SHELL option -o pipefail before RUN with a pipe in it.
 SHELL  ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -22,14 +30,17 @@ RUN  rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=uv.lock,target=uv.lock \
-    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    uv sync --locked --no-install-project --no-editable
+COPY uv.lock pyproject.toml ./
+RUN uv sync --locked --no-install-project --no-editable
+RUN uv sync --locked
 
-COPY . /app
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked 
+
+# RUN --mount=type=cache,target=/root/.cache/uv \
+#     --mount=type=bind,source=uv.lock,target=uv.lock \
+#     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+#     uv sync --locked --no-install-project --no-editable
+# RUN --mount=type=cache,target=/root/.cache/uv \
+#     uv sync --locked --no-editable
 
 FROM builder
 COPY --from=builder /app/.venv /app/.venv
