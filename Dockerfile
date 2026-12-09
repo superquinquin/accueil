@@ -30,17 +30,17 @@ RUN  rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-COPY uv.lock pyproject.toml ./
-RUN uv sync --locked --no-install-project --no-editable
-RUN uv sync --locked
+# COPY uv.lock pyproject.toml ./
+# RUN uv sync --locked --no-install-project --no-editable
+# RUN uv sync --locked
 
 
-# RUN --mount=type=cache,target=/root/.cache/uv \
-#     --mount=type=bind,source=uv.lock,target=uv.lock \
-#     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-#     uv sync --locked --no-install-project --no-editable
-# RUN --mount=type=cache,target=/root/.cache/uv \
-#     uv sync --locked --no-editable
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --locked --no-install-project --no-editable
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-editable
 
 FROM builder
 COPY --from=builder /app/.venv /app/.venv
@@ -54,4 +54,4 @@ COPY accueil /app/accueil
 WORKDIR /app
 COPY asgi.py /app
 COPY accueil /app/accueil
-ENTRYPOINT ["sanic", "asgi:app", "--host=0.0.0.0", "--port=8010", "--single-process", "--no-motd"]
+ENTRYPOINT ["/app/.venv/bin/sanic", "asgi:app", "--host=0.0.0.0", "--port=8010", "--single-process", "--no-motd"]
