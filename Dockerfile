@@ -29,11 +29,17 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY . /app
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-editable
+    uv sync --locked 
 
-FROM python:3.13-slim
+FROM builder
 COPY --from=builder /app/.venv /app/.venv
+
+ENV PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
 COPY asgi.py /app
 COPY accueil /app/accueil
+
+ WORKDIR /app
+ COPY asgi.py /app
+ COPY accueil /app/accueil
