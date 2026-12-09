@@ -30,7 +30,6 @@ class Accueil:
         ) -> None:
         self.env = env
         self.print_banner()
-        print(os.environ)
         self.app = Sanic("Accueil", log_config=self.setup_logging_configs(logging))
 
         static = sanic.get("static", None)

@@ -90,7 +90,7 @@ class OdooConnector(object):
 
     def make_session(self, max_retries: int = 5, retries_interval: int = 5) -> OdooSession:
         username, password, api_key = self.credentials()
-        
+        print(os.environ)
         success, tries, last_error = False, 0, None
         while (success is False and tries <= max_retries):
             try:
